@@ -1,0 +1,2237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XREZZKY AI — Multi Provider Chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080810;
+    --surface: #0e0e1a;
+    --surface2: #13131f;
+    --border: #1f1f35;
+    --border2: #2a2a45;
+    --text: #e8e8f0;
+    --muted: #5a5a80;
+    --muted2: #3a3a60;
+    --accent-g: #4ade80;
+    --accent-b: #60a5fa;
+    --accent-o: #fb923c;
+    --accent-p: #a78bfa;
+    --gold: #f59e0b;
+    --gold-glow: #f59e0b44;
+    --red: #f87171;
+    --user-bubble: #1d3a6e;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,0.012) 2px,rgba(255,255,255,0.012) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,8,16,0.97);
+    backdrop-filter: blur(16px);
+    flex-shrink: 0;
+    gap: 10px;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .logo-mark {
+    width: 34px; height: 34px;
+    background: var(--gold); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-weight: 700; font-size: 16px; color: #000;
+    box-shadow: 0 0 20px var(--gold-glow); flex-shrink: 0;
+  }
+  .logo-text { font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: 2px; }
+  .logo-sub { font-size: 9px; color: var(--muted); letter-spacing: 3px; margin-top: 1px; }
+  .header-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .clock { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.5px; flex-shrink: 0; }
+  .provider-pills { display: flex; gap: 5px; }
+  .pill {
+    font-family: var(--mono); font-size: 9px; padding: 3px 8px; border-radius: 20px;
+    border: 1px solid var(--border2); color: var(--muted); background: var(--surface);
+    letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px; transition: all 0.3s;
+  }
+  .pill .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--muted2); transition: all 0.3s; }
+  .pill.ok { border-color: #166534; color: var(--accent-g); }
+  .pill.ok .dot { background: var(--accent-g); box-shadow: 0 0 6px var(--accent-g); animation: pulse 2s infinite; }
+  .pill.err { border-color: #7f1d1d; color: var(--red); }
+  .pill.err .dot { background: var(--red); }
+  .pill.testing { color: var(--gold); }
+  .pill.testing .dot { background: var(--gold); animation: spin 1s linear infinite; border-radius: 2px; }
+
+  /* KEYS PANEL */
+  #keys-panel {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 10px 16px; flex-shrink: 0; display: none; overflow-y: auto; max-height: 60vh;
+  }
+  #keys-panel.show { display: block; }
+  .provider-section { margin-bottom: 10px; }
+  .provider-section-title {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+    margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+  }
+  .provider-section-title .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot-g { background: var(--accent-g); box-shadow: 0 0 5px var(--accent-g); }
+  .dot-b { background: var(--accent-b); box-shadow: 0 0 5px var(--accent-b); }
+  .dot-o { background: var(--accent-o); box-shadow: 0 0 5px var(--accent-o); }
+  .key-row { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .key-label { font-family: var(--mono); font-size: 9px; color: var(--muted); width: 70px; flex-shrink: 0; letter-spacing: 0.3px; }
+  .key-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: 7px;
+    color: var(--text); padding: 5px 10px; font-family: var(--mono); font-size: 11px;
+    outline: none; transition: border-color 0.2s; min-width: 0;
+  }
+  .key-input:focus { border-color: var(--gold); }
+  .btn-test {
+    background: var(--surface2); border: 1px solid var(--border2); color: var(--muted);
+    border-radius: 7px; padding: 5px 10px; font-family: var(--mono); font-size: 10px;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-test:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* MODEL SELECTOR */
+  .model-row { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .model-label { font-family: var(--mono); font-size: 9px; color: var(--muted); width: 70px; flex-shrink: 0; }
+  .model-select {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: 7px;
+    color: var(--text); padding: 5px 10px; font-family: var(--mono); font-size: 10px;
+    outline: none; cursor: pointer; transition: border-color 0.2s; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235a5a80'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; padding-right: 26px;
+  }
+  .model-select:focus { border-color: var(--gold); }
+  .model-select option { background: var(--surface2); color: var(--text); }
+  .model-select option:disabled { color: var(--muted2); font-style: italic; }
+  .model-actions { display: flex; gap: 5px; align-items: center; }
+  .btn-scan-all {
+    background: linear-gradient(135deg, #1a1a30, #0e0e1a);
+    border: 1px solid var(--accent-p); color: var(--accent-p);
+    border-radius: 7px; padding: 5px 10px; font-family: var(--mono); font-size: 9px;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+    letter-spacing: 0.5px;
+  }
+  .btn-scan-all:hover { background: rgba(167,139,250,0.15); }
+  .btn-scan-all:disabled { opacity: 0.5; cursor: not-allowed; }
+  .scan-progress { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+
+  /* SCAN MODAL */
+  #scan-modal {
+    display: none; position: fixed; inset: 0; z-index: 1000;
+    background: rgba(4,4,10,0.92); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  #scan-modal.show { display: flex; }
+  .scan-box {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 14px; width: 100%; max-width: 560px; max-height: 85vh;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 0 60px rgba(0,0,0,0.8);
+  }
+  .scan-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
+  }
+  .scan-title { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--accent-p); }
+  .scan-subtitle { font-family: var(--mono); font-size: 9px; color: var(--muted); margin-top: 2px; }
+  .btn-close-scan {
+    background: var(--surface2); border: 1px solid var(--border2); color: var(--muted);
+    border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .btn-close-scan:hover { border-color: var(--red); color: var(--red); }
+
+  /* progress bar */
+  .scan-progress-bar-wrap {
+    padding: 10px 16px; border-bottom: 1px solid var(--border);
+    display: none;
+  }
+  .scan-progress-bar-wrap.show { display: block; }
+  .scan-progress-track {
+    height: 3px; background: var(--border2); border-radius: 2px; overflow: hidden;
+  }
+  .scan-progress-fill {
+    height: 100%; background: var(--accent-p); border-radius: 2px;
+    transition: width 0.3s ease; width: 0%;
+  }
+  .scan-progress-text {
+    font-family: var(--mono); font-size: 9px; color: var(--muted);
+    margin-top: 5px; letter-spacing: 0.3px;
+  }
+
+  /* model list */
+  .scan-body { flex: 1; overflow-y: auto; padding: 10px 12px; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+  .scan-provider-group { margin-bottom: 12px; }
+  .scan-provider-title {
+    font-family: var(--mono); font-size: 9px; letter-spacing: 2px; color: var(--muted);
+    padding: 4px 6px; display: flex; align-items: center; gap: 6px; margin-bottom: 5px;
+  }
+  .scan-model-grid { display: flex; flex-direction: column; gap: 3px; }
+  .scan-model-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface2); transition: all 0.2s; cursor: default;
+  }
+  .scan-model-item.ok { border-color: #166534; background: rgba(74,222,128,0.05); cursor: pointer; }
+  .scan-model-item.ok:hover { background: rgba(74,222,128,0.1); }
+  .scan-model-item.err { border-color: #3d1515; opacity: 0.6; }
+  .scan-model-item.testing { border-color: var(--border2); }
+  .scan-model-name { font-family: var(--mono); font-size: 10px; flex: 1; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scan-model-item.err .scan-model-name { color: var(--muted); }
+  .scan-model-badge {
+    font-family: var(--mono); font-size: 8px; padding: 2px 7px; border-radius: 10px;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .badge-testing { background: rgba(245,158,11,0.15); color: var(--gold); }
+  .badge-ok      { background: rgba(74,222,128,0.15); color: var(--accent-g); }
+  .badge-err     { background: rgba(248,113,113,0.1); color: var(--red); }
+  .badge-limit   { background: rgba(245,158,11,0.12); color: var(--gold); border: 1px solid #92400e44; }
+  .badge-wait    { background: var(--border); color: var(--muted2); }
+  .badge-selected{ background: rgba(167,139,250,0.2); color: var(--accent-p); border: 1px solid var(--accent-p); }
+
+  /* per-key cells dalam scan */
+  .scan-key-cells { display: flex; gap: 3px; flex-wrap: wrap; align-items: center; }
+  .scan-key-cell  {
+    font-family: var(--mono); font-size: 8px; color: var(--muted);
+    display: flex; align-items: center; gap: 2px;
+    background: var(--border); border-radius: 4px; padding: 1px 4px;
+    white-space: nowrap; cursor: default; transition: color 0.2s;
+  }
+  .scan-key-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--muted2); flex-shrink: 0; transition: all 0.2s;
+  }
+  .scan-key-dot.ok      { background: var(--accent-g); box-shadow: 0 0 4px var(--accent-g); }
+  .scan-key-dot.err     { background: var(--red); }
+  .scan-key-dot.limit   { background: var(--gold); }
+  .scan-key-dot.testing { background: var(--gold); animation: pulse 0.6s infinite; }
+
+  /* scan-model-item.limit */
+  .scan-model-item.limit { border-color: #92400e; background: rgba(245,158,11,0.04); opacity: 0.85; cursor: default; }
+  .scan-model-latency { font-family: var(--mono); font-size: 8px; color: var(--muted); min-width: 36px; text-align: right; }
+
+  .scan-footer {
+    padding: 10px 14px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .scan-summary { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  .scan-summary span { color: var(--accent-g); }
+  .btn-start-scan {
+    background: var(--accent-p); color: #000; border: none; border-radius: 8px;
+    padding: 7px 18px; font-family: var(--mono); font-size: 11px; font-weight: 700;
+    cursor: pointer; transition: opacity 0.2s; letter-spacing: 0.5px;
+  }
+  .btn-start-scan:hover { opacity: 0.85; }
+  .btn-start-scan:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .keys-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 8px; gap: 8px; border-top: 1px solid var(--border); padding-top: 8px;
+  }
+  .btn-save-keys {
+    background: var(--gold); color: #000; border: none; border-radius: 8px;
+    padding: 6px 18px; font-family: var(--mono); font-size: 11px; font-weight: 700;
+    cursor: pointer; letter-spacing: 0.5px; transition: opacity 0.2s;
+  }
+  .btn-save-keys:hover { opacity: 0.85; }
+  .keys-hint { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 0.3px; }
+
+  /* PROVIDER BAR */
+  .provider-bar {
+    display: flex; align-items: center; gap: 6px; padding: 6px 16px;
+    border-bottom: 1px solid var(--border); background: var(--surface);
+    flex-shrink: 0; overflow-x: auto; scrollbar-width: none;
+  }
+  .provider-bar::-webkit-scrollbar { display: none; }
+  .provider-label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; flex-shrink: 0; }
+  .provider-btn {
+    font-family: var(--mono); font-size: 10px; padding: 4px 12px; border-radius: 20px;
+    border: 1px solid var(--border2); background: transparent; color: var(--muted);
+    cursor: pointer; transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .provider-btn.active-gemini { border-color: var(--accent-g); color: var(--accent-g); background: rgba(74,222,128,0.08); }
+  .provider-btn.active-groq { border-color: var(--accent-b); color: var(--accent-b); background: rgba(96,165,250,0.08); }
+  .provider-btn.active-openrouter { border-color: var(--accent-o); color: var(--accent-o); background: rgba(251,146,60,0.08); }
+  .provider-btn.active-auto { border-color: var(--accent-p); color: var(--accent-p); background: rgba(167,139,250,0.08); }
+  .provider-divider { width: 1px; height: 16px; background: var(--border2); flex-shrink: 0; }
+  .search-toggle { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .toggle-label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 0.5px; }
+  .toggle-switch {
+    width: 30px; height: 16px; background: var(--border2); border-radius: 8px;
+    position: relative; cursor: pointer; transition: background 0.3s; border: none; outline: none;
+  }
+  .toggle-switch.on { background: var(--accent-g); }
+  .toggle-switch::after {
+    content: ''; position: absolute; width: 12px; height: 12px; background: #fff;
+    border-radius: 50%; top: 2px; left: 2px; transition: transform 0.3s;
+  }
+  .toggle-switch.on::after { transform: translateX(14px); }
+
+  /* CHAT */
+  #chat {
+    flex: 1; overflow-y: auto; padding: 14px 14px; display: flex;
+    flex-direction: column; gap: 10px; scrollbar-width: thin;
+    scrollbar-color: var(--border2) transparent;
+  }
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; padding: 40px 20px; text-align: center;
+    animation: fadeIn 0.5s ease;
+  }
+  .empty-glyph { font-size: 50px; line-height: 1; filter: drop-shadow(0 0 24px var(--gold-glow)); }
+  .empty-title { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .empty-desc { font-family: var(--mono); font-size: 11px; color: var(--muted); max-width: 340px; line-height: 1.8; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-top: 4px; }
+  .suggestion {
+    background: var(--surface2); border: 1px solid var(--border2); color: var(--muted);
+    border-radius: 20px; padding: 6px 14px; font-family: var(--mono); font-size: 10px;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.3px;
+  }
+  .suggestion:hover { border-color: var(--gold); color: var(--gold); background: rgba(245,158,11,0.06); }
+
+  /* MESSAGES */
+  .msg-row { display: flex; align-items: flex-end; gap: 8px; animation: slideUp 0.25s ease; }
+  .msg-row.user { flex-direction: row-reverse; }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center;
+    justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0;
+    font-family: var(--mono);
+  }
+  .avatar.ai { background: var(--gold); color: #000; box-shadow: 0 0 14px var(--gold-glow); }
+  .avatar.user-av { background: var(--surface2); color: var(--muted); border: 1px solid var(--border2); font-size: 10px; }
+  .bubble {
+    max-width: 74%; padding: 10px 14px; border-radius: 14px; font-size: 14px;
+    line-height: 1.65; word-break: break-word; position: relative;
+  }
+  .bubble.user-bubble { background: var(--user-bubble); color: #dbeafe; border: 1px solid #2563eb44; border-bottom-right-radius: 4px; }
+  .bubble.ai-bubble { background: var(--surface2); border: 1px solid var(--border2); color: var(--text); border-bottom-left-radius: 4px; }
+  .bubble.error-bubble { background: #1a0505; border: 1px solid #7f1d1d; color: var(--red); }
+
+  /* image preview in bubble */
+  .bubble-img { max-width: 200px; max-height: 160px; border-radius: 8px; margin-bottom: 6px; display: block; border: 1px solid var(--border2); }
+
+  .bubble-tag {
+    font-family: var(--mono); font-size: 8px; letter-spacing: 0.5px; padding: 2px 6px;
+    border-radius: 4px; margin-bottom: 5px; display: inline-block;
+  }
+  .tag-gemini { background: rgba(74,222,128,0.12); color: var(--accent-g); }
+  .tag-groq { background: rgba(96,165,250,0.12); color: var(--accent-b); }
+  .tag-openrouter { background: rgba(251,146,60,0.12); color: var(--accent-o); }
+  .tag-auto { background: rgba(167,139,250,0.12); color: var(--accent-p); }
+  .tag-error { background: rgba(248,113,113,0.12); color: var(--red); }
+
+  .typing-dots { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+  .typing-dots span { width: 6px; height: 6px; background: var(--muted); border-radius: 50%; animation: bounce 1.2s infinite; }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  /* INPUT AREA */
+  #input-area {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--border);
+    background: rgba(8,8,16,0.98);
+    backdrop-filter: blur(20px);
+    flex-shrink: 0;
+    padding: 10px 12px 12px;
+    gap: 8px;
+  }
+
+  /* image preview bar */
+  #img-preview-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 6px 10px;
+  }
+  #img-preview-bar.show { display: flex; }
+  #img-preview-thumb {
+    width: 36px; height: 36px;
+    object-fit: cover; border-radius: 6px;
+    border: 1px solid var(--border2);
+    flex-shrink: 0;
+  }
+  .img-preview-info {
+    font-family: var(--mono); font-size: 9px;
+    color: var(--muted); flex: 1;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .btn-remove-img {
+    background: transparent; border: 1px solid #7f1d1d;
+    color: var(--red); border-radius: 5px;
+    width: 20px; height: 20px; cursor: pointer; font-size: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: background 0.2s;
+  }
+  .btn-remove-img:hover { background: #7f1d1d33; }
+
+  /* input row utama */
+  .input-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 6px 6px 6px 10px;
+    transition: border-color 0.2s;
+  }
+  .input-row:focus-within {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px var(--gold-glow);
+  }
+
+  /* textarea langsung di dalam row */
+  #input-area textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    padding: 5px 4px;
+    font-family: var(--sans);
+    font-size: 14px;
+    outline: none;
+    resize: none;
+    line-height: 1.55;
+    max-height: 120px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    align-self: flex-end;
+    margin-bottom: 2px;
+  }
+  #input-area textarea::placeholder { color: var(--muted2); }
+
+  /* icon buttons kiri (kecil, di dalam row) */
+  .btn-icon {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    border-radius: 8px;
+    width: 30px; height: 30px;
+    cursor: pointer; font-size: 14px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    align-self: flex-end;
+    margin-bottom: 2px;
+  }
+  .btn-icon:hover { background: var(--border2); color: var(--gold); }
+  .btn-icon.active { color: var(--gold); }
+
+  /* tombol send — bulat di kanan */
+  .btn-send {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: var(--gold);
+    border: none;
+    color: #000;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: opacity 0.15s, transform 0.1s;
+    font-family: var(--mono);
+    align-self: flex-end;
+    margin-bottom: 2px;
+  }
+  .btn-send:hover:not(:disabled) { transform: scale(1.06); opacity: 0.9; }
+  .btn-send:disabled { opacity: 0.25; cursor: not-allowed; }
+  .spinner {
+    width: 16px; height: 16px; border: 2px solid #00000055; border-top-color: #000;
+    border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block;
+  }
+
+  /* STATUS */
+  #status-bar {
+    display: none; align-items: center; gap: 6px; padding: 4px 16px;
+    background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0;
+  }
+  #status-bar.show { display: flex; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); animation: pulse 1s infinite; flex-shrink: 0; }
+  #status-text { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.3px; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface2); border: 1px solid var(--border2); color: var(--text);
+    padding: 8px 18px; border-radius: 20px; font-family: var(--mono); font-size: 11px;
+    opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 1000; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* MARKDOWN */
+  .bubble strong { color: #fff; }
+  .bubble em { color: var(--muted); font-style: italic; }
+  .bubble code {
+    background: #0a0a18; border: 1px solid var(--border2); border-radius: 4px;
+    padding: 1px 5px; font-family: var(--mono); font-size: 12px; color: var(--accent-g);
+  }
+  .bubble pre {
+    background: #0a0a18; border: 1px solid var(--border2); border-radius: 8px;
+    padding: 10px 12px; overflow-x: auto; margin: 6px 0; font-family: var(--mono);
+    font-size: 12px; line-height: 1.6; color: var(--accent-b);
+  }
+  .bubble a { color: var(--accent-b); text-decoration: underline; }
+  .bubble hr { border: none; border-top: 1px solid var(--border2); margin: 8px 0; }
+
+  /* MULTI KEY ROWS */
+  .multi-key-row {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
+  }
+  .key-idx {
+    font-family: var(--mono); font-size: 9px; color: var(--muted2);
+    width: 16px; flex-shrink: 0; text-align: center;
+  }
+  .key-status-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--muted2);
+    flex-shrink: 0; transition: all 0.3s;
+  }
+  .key-status-dot.ok      { background: var(--accent-g); box-shadow: 0 0 5px var(--accent-g); }
+  .key-status-dot.err     { background: var(--red); box-shadow: 0 0 4px var(--red); }
+  .key-status-dot.limit   { background: var(--gold); box-shadow: 0 0 5px var(--gold); }
+  .key-status-dot.testing { background: var(--gold); animation: pulse 0.8s infinite; }
+  .btn-test-single {
+    background: var(--surface2); border: 1px solid var(--border2); color: var(--muted);
+    border-radius: 6px; padding: 4px 8px; font-family: var(--mono); font-size: 9px;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-test-single:hover { border-color: var(--accent-g); color: var(--accent-g); }
+  .btn-del-key {
+    background: transparent; border: 1px solid var(--border2); color: var(--muted2);
+    border-radius: 6px; width: 24px; height: 24px; cursor: pointer; font-size: 11px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .btn-del-key:hover { border-color: var(--red); color: var(--red); }
+  .btn-add-key {
+    background: transparent; border: 1px dashed var(--border2); color: var(--muted);
+    border-radius: 7px; padding: 4px 12px; font-family: var(--mono); font-size: 9px;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px; margin-top: 2px;
+    width: 100%;
+  }
+  .btn-add-key:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* CAMPUR MODE */
+  .provider-btn.active-campur {
+    border-color: #f59e0b; color: #f59e0b;
+    background: rgba(245,158,11,0.1);
+    box-shadow: 0 0 12px rgba(245,158,11,0.2);
+  }
+  .provider-btn.active-stabil {
+    border-color: #818cf8; color: #818cf8;
+    background: rgba(129,140,248,0.1);
+  }
+  /* campur result bubbles */
+  .campur-wrapper { display: flex; flex-direction: column; gap: 8px; max-width: 80%; }
+  .campur-bubble {
+    padding: 10px 14px; border-radius: 12px; font-size: 13px;
+    line-height: 1.6; word-break: break-word; border: 1px solid var(--border2);
+    background: var(--surface2); color: var(--text); position: relative;
+  }
+  .campur-bubble.loading { opacity: 0.6; }
+  .campur-header {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
+  }
+  .campur-label {
+    font-family: var(--mono); font-size: 8px; letter-spacing: 0.5px;
+    padding: 2px 8px; border-radius: 10px;
+  }
+  .campur-label.gemini { background: rgba(74,222,128,0.15); color: var(--accent-g); }
+  .campur-label.groq { background: rgba(96,165,250,0.15); color: var(--accent-b); }
+  .campur-label.openrouter { background: rgba(251,146,60,0.15); color: var(--accent-o); }
+  .campur-model { font-family: var(--mono); font-size: 8px; color: var(--muted); }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-5px)} }
+  @keyframes slideUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+  @media (max-width: 500px) {
+    header { padding: 8px 10px; }
+    .clock { display: none; }
+    #chat { padding: 10px; }
+    .input-row { padding: 8px 10px; }
+    .bubble { max-width: 88%; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">X</div>
+    <div>
+      <div class="logo-text">XREZZKY AI</div>
+      <div class="logo-sub">MULTI PROVIDER</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="provider-pills">
+      <div class="pill" id="pill-gemini"><span class="dot"></span>GEMINI</div>
+      <div class="pill" id="pill-groq"><span class="dot"></span>GROQ</div>
+      <div class="pill" id="pill-openrouter"><span class="dot"></span>OPENROUTER</div>
+    </div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<!-- KEYS PANEL -->
+<div id="keys-panel">
+
+  <!-- GEMINI -->
+  <div class="provider-section">
+    <div class="provider-section-title"><span class="dot dot-g"></span> GEMINI <span style="color:var(--muted);font-size:8px;margin-left:4px">max 5 key</span></div>
+    <div id="keys-gemini"></div>
+    <button class="btn-add-key" onclick="addKeyRow('gemini')">+ Tambah Key</button>
+    <div class="model-row" style="margin-top:6px">
+      <div class="model-label">MODEL</div>
+      <select class="model-select" id="model-gemini">
+        <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+        <option value="gemini-2.0-flash-lite">gemini-2.0-flash-lite</option>
+        <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+        <option value="gemini-1.5-flash-8b">gemini-1.5-flash-8b</option>
+        <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+        <option value="gemini-2.5-flash-preview-05-20">gemini-2.5-flash-preview</option>
+        <option value="gemini-2.5-pro-preview-05-06">gemini-2.5-pro-preview</option>
+      </select>
+      <div class="model-actions">
+        <button class="btn-scan-all" onclick="openScanModal('gemini')">⟳ SCAN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GROQ -->
+  <div class="provider-section">
+    <div class="provider-section-title"><span class="dot dot-b"></span> GROQ <span style="color:var(--muted);font-size:8px;margin-left:4px">max 5 key</span></div>
+    <div id="keys-groq"></div>
+    <button class="btn-add-key" onclick="addKeyRow('groq')">+ Tambah Key</button>
+    <div class="model-row" style="margin-top:6px">
+      <div class="model-label">MODEL</div>
+      <select class="model-select" id="model-groq">
+        <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
+        <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
+        <option value="llama-3.1-70b-versatile">llama-3.1-70b-versatile</option>
+        <option value="llama3-70b-8192">llama3-70b-8192</option>
+        <option value="mixtral-8x7b-32768">mixtral-8x7b-32768</option>
+        <option value="gemma2-9b-it">gemma2-9b-it</option>
+        <option value="deepseek-r1-distill-llama-70b">deepseek-r1-distill-llama-70b</option>
+      </select>
+      <div class="model-actions">
+        <button class="btn-scan-all" onclick="openScanModal('groq')">⟳ SCAN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPENROUTER -->
+  <div class="provider-section">
+    <div class="provider-section-title"><span class="dot dot-o"></span> OPENROUTER <span style="color:var(--muted);font-size:8px;margin-left:4px">max 5 key</span></div>
+    <div id="keys-openrouter"></div>
+    <button class="btn-add-key" onclick="addKeyRow('openrouter')">+ Tambah Key</button>
+    <div class="model-row" style="margin-top:6px">
+      <div class="model-label">MODEL</div>
+      <select class="model-select" id="model-openrouter">
+        <option value="meta-llama/llama-3.1-8b-instruct:free">llama-3.1-8b-instruct (free)</option>
+        <option value="meta-llama/llama-3.3-70b-instruct:free">llama-3.3-70b-instruct (free)</option>
+        <option value="google/gemini-2.0-flash-001">gemini-2.0-flash</option>
+        <option value="google/gemini-2.5-flash-preview">gemini-2.5-flash-preview</option>
+        <option value="google/gemini-2.5-pro-preview">gemini-2.5-pro-preview</option>
+        <option value="anthropic/claude-3-haiku">claude-3-haiku</option>
+        <option value="anthropic/claude-3.5-sonnet">claude-3.5-sonnet</option>
+        <option value="deepseek/deepseek-chat:free">deepseek-chat (free)</option>
+        <option value="deepseek/deepseek-r1:free">deepseek-r1 (free)</option>
+        <option value="mistralai/mistral-7b-instruct:free">mistral-7b-instruct (free)</option>
+        <option value="qwen/qwen-2.5-72b-instruct:free">qwen-2.5-72b (free)</option>
+      </select>
+      <div class="model-actions">
+        <button class="btn-scan-all" onclick="openScanModal('openrouter')">⟳ SCAN</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="keys-footer">
+    <button class="btn-save-keys" onclick="saveKeys()">SIMPAN SEMUA KEY</button>
+    <button class="btn-scan-all" style="padding:6px 14px;font-size:10px" onclick="openScanModal('all')">⟳ SCAN SEMUA</button>
+    <div class="keys-hint">Key & model tersimpan di localStorage · rotate otomatis</div>
+  </div>
+</div>
+
+<!-- SCAN MODAL -->
+<div id="scan-modal">
+  <div class="scan-box">
+    <div class="scan-header">
+      <div>
+        <div class="scan-title">⟳ MODEL SCANNER</div>
+        <div class="scan-subtitle" id="scan-modal-subtitle">Test semua model — klik yang OK untuk dipilih</div>
+      </div>
+      <button class="btn-close-scan" onclick="closeScanModal()">✕</button>
+    </div>
+    <div class="scan-progress-bar-wrap" id="scan-progress-wrap">
+      <div class="scan-progress-track"><div class="scan-progress-fill" id="scan-progress-fill"></div></div>
+      <div class="scan-progress-text" id="scan-progress-text">Mempersiapkan...</div>
+    </div>
+    <div class="scan-body" id="scan-body"></div>
+    <div class="scan-footer">
+      <div class="scan-summary" id="scan-summary">Klik SCAN untuk mulai test semua model</div>
+      <button class="btn-start-scan" id="btn-start-scan" onclick="startScan()">▶ MULAI SCAN</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROVIDER BAR -->
+<div class="provider-bar">
+  <div class="provider-label">MODE:</div>
+  <button class="provider-btn active-auto" id="pbtn-auto" onclick="setProvider('auto')" title="Routing otomatis berdasarkan kemampuan model">🔀 AUTO</button>
+  <button class="provider-btn" id="pbtn-stabil" onclick="setProvider('stabil')" title="1 jawaban stabil, fallback otomatis ke provider lain">🛡 STABIL</button>
+  <button class="provider-btn" id="pbtn-campur" onclick="setProvider('campur')" title="Multi-agent paralel, tiap model tugas berbeda">🔱 CAMPUR</button>
+  <div class="provider-divider"></div>
+  <button class="provider-btn" id="pbtn-gemini" onclick="setProvider('gemini')">✦ GEMINI</button>
+  <button class="provider-btn" id="pbtn-groq" onclick="setProvider('groq')">⚡ GROQ</button>
+  <button class="provider-btn" id="pbtn-openrouter" onclick="setProvider('openrouter')">🌐 OPENROUTER</button>
+  <div class="search-toggle">
+    <span class="toggle-label">🔍 SEARCH</span>
+    <button class="toggle-switch" id="search-toggle" onclick="toggleSearch()"></button>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="chat">
+  <div class="empty-state" id="empty">
+    <div class="empty-glyph">⚡</div>
+    <div class="empty-title">XREZZKY AI</div>
+    <div class="empty-desc">Multi-provider · 20 pesan memori · Kirim foto<br>Gemini · Groq · OpenRouter</div>
+    <div class="suggestions">
+      <button class="suggestion" onclick="quickSend(this)">Berita teknologi hari ini</button>
+      <button class="suggestion" onclick="quickSend(this)">Harga Bitcoin sekarang</button>
+      <button class="suggestion" onclick="quickSend(this)">Buat kode Python sorting</button>
+      <button class="suggestion" onclick="quickSend(this)">Rekomendasi anime 2025</button>
+      <button class="suggestion" onclick="quickSend(this)">Apa itu machine learning?</button>
+      <button class="suggestion" onclick="quickSend(this)">Jam berapa sekarang WIB?</button>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS -->
+<div id="status-bar">
+  <div class="status-dot"></div>
+  <div id="status-text">Menunggu...</div>
+</div>
+
+<!-- INPUT -->
+<div id="input-area">
+  <div id="img-preview-bar">
+    <img id="img-preview-thumb" src="" alt="">
+    <div class="img-preview-info" id="img-preview-info">—</div>
+    <button class="btn-remove-img" onclick="removeImage()">✕</button>
+  </div>
+  <div class="input-row">
+    <button class="btn-icon" id="btn-key" onclick="toggleKeys()" title="API Keys">🔑</button>
+    <button class="btn-icon" onclick="document.getElementById('file-input').click()" title="Kirim foto">📷</button>
+    <button class="btn-icon" onclick="clearChat()" id="btn-clear" style="display:none" title="Clear">🗑</button>
+    <input type="file" id="file-input" accept="image/*" onchange="handleFile(event)" style="display:none">
+    <textarea id="msg-input" rows="1"
+      placeholder="Tanya apa aja bro..."
+      onkeydown="handleKey(event)"
+      oninput="autoResize(this)"></textarea>
+    <button class="btn-send" id="btn-send" onclick="sendMessage()" disabled title="Kirim (Enter)">↑</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ==========================================
+// STATE
+// ==========================================
+let messages = [];        // max 20
+let currentProvider = 'auto';
+let webSearchEnabled = false;
+let isStreaming = false;
+let pendingImage = null;  // { dataUrl, mimeType, name }
+
+const MAX_MEMORY = 20;
+
+// ==========================================
+// INIT
+// ==========================================
+window.addEventListener('DOMContentLoaded', () => {
+  loadKeys();
+  updateClock();
+  setInterval(updateClock, 1000);
+  setProvider('auto');
+  const inp = document.getElementById('msg-input');
+  inp.addEventListener('input', updateSendBtn);
+});
+
+function updateSendBtn() {
+  const v = document.getElementById('msg-input').value.trim();
+  document.getElementById('btn-send').disabled = (!v && !pendingImage) || isStreaming;
+}
+
+// ==========================================
+// CLOCK
+// ==========================================
+function updateClock() {
+  document.getElementById('clock').textContent = new Date().toLocaleString('id-ID', {
+    timeStyle: 'medium', timeZone: 'Asia/Jakarta'
+  });
+}
+
+// ==========================================
+// MODEL LISTS (semua model per provider)
+// ==========================================
+const MODEL_LIST = {
+  gemini: [
+    { id: 'gemini-2.0-flash',              label: 'gemini-2.0-flash' },
+    { id: 'gemini-2.0-flash-lite',         label: 'gemini-2.0-flash-lite' },
+    { id: 'gemini-1.5-flash',              label: 'gemini-1.5-flash' },
+    { id: 'gemini-1.5-flash-8b',           label: 'gemini-1.5-flash-8b' },
+    { id: 'gemini-1.5-pro',                label: 'gemini-1.5-pro' },
+    { id: 'gemini-2.5-flash-preview-05-20',label: 'gemini-2.5-flash-preview' },
+    { id: 'gemini-2.5-pro-preview-05-06',  label: 'gemini-2.5-pro-preview' },
+  ],
+  groq: [
+    { id: 'llama-3.1-8b-instant',            label: 'llama-3.1-8b-instant' },
+    { id: 'llama-3.3-70b-versatile',         label: 'llama-3.3-70b-versatile' },
+    { id: 'llama-3.1-70b-versatile',         label: 'llama-3.1-70b-versatile' },
+    { id: 'llama3-70b-8192',                 label: 'llama3-70b-8192' },
+    { id: 'mixtral-8x7b-32768',              label: 'mixtral-8x7b-32768' },
+    { id: 'gemma2-9b-it',                    label: 'gemma2-9b-it' },
+    { id: 'deepseek-r1-distill-llama-70b',   label: 'deepseek-r1-distill-llama-70b' },
+  ],
+  openrouter: [
+    { id: 'meta-llama/llama-3.1-8b-instruct:free',  label: 'llama-3.1-8b (free)' },
+    { id: 'meta-llama/llama-3.3-70b-instruct:free', label: 'llama-3.3-70b (free)' },
+    { id: 'google/gemini-2.0-flash-001',            label: 'gemini-2.0-flash' },
+    { id: 'google/gemini-2.5-flash-preview',        label: 'gemini-2.5-flash-preview' },
+    { id: 'google/gemini-2.5-pro-preview',          label: 'gemini-2.5-pro-preview' },
+    { id: 'anthropic/claude-3-haiku',               label: 'claude-3-haiku' },
+    { id: 'anthropic/claude-3.5-sonnet',            label: 'claude-3.5-sonnet' },
+    { id: 'deepseek/deepseek-chat:free',            label: 'deepseek-chat (free)' },
+    { id: 'deepseek/deepseek-r1:free',              label: 'deepseek-r1 (free)' },
+    { id: 'mistralai/mistral-7b-instruct:free',     label: 'mistral-7b (free)' },
+    { id: 'qwen/qwen-2.5-72b-instruct:free',        label: 'qwen-2.5-72b (free)' },
+  ]
+};
+
+const PROVIDER_COLOR = { gemini: 'var(--accent-g)', groq: 'var(--accent-b)', openrouter: 'var(--accent-o)' };
+const PROVIDER_DOT   = { gemini: 'dot-g', groq: 'dot-b', openrouter: 'dot-o' };
+
+// ==========================================
+// MULTI KEY MANAGEMENT
+// ==========================================
+const MAX_KEYS = 5;
+const KEY_PLACEHOLDERS = { gemini: 'AIza...', groq: 'gsk_...', openrouter: 'sk-or-v1-...' };
+
+// keyStore: { gemini: [{val,status},...], groq: [...], openrouter: [...] }
+let keyStore = { gemini: [], groq: [], openrouter: [] };
+
+function renderKeyRows(p) {
+  const container = document.getElementById(`keys-${p}`);
+  container.innerHTML = '';
+  keyStore[p].forEach((k, i) => {
+    const row = document.createElement('div');
+    row.className = 'multi-key-row';
+    row.id = `keyrow-${p}-${i}`;
+    row.innerHTML = `
+      <div class="key-idx">${i+1}</div>
+      <div class="key-status-dot ${k.status}" id="kdot-${p}-${i}"></div>
+      <input class="key-input" id="kinput-${p}-${i}" type="password"
+        placeholder="${KEY_PLACEHOLDERS[p]}" value="${k.val}" autocomplete="off"
+        oninput="keyStore['${p}'][${i}].val=this.value;keyStore['${p}'][${i}].status='';renderDot('${p}',${i})">
+      <button class="btn-test-single" onclick="testSingleKey('${p}',${i})">TEST</button>
+      ${keyStore[p].length > 1 ? `<button class="btn-del-key" onclick="removeKeyRow('${p}',${i})">✕</button>` : ''}
+    `;
+    container.appendChild(row);
+  });
+  // update pill
+  const anyOk = keyStore[p].some(k => k.status === 'ok');
+  const anyErr = keyStore[p].every(k => k.status === 'err' && k.val);
+  setPillStatus(p, anyOk ? 'ok' : anyErr ? 'err' : '');
+}
+
+function renderDot(p, i) {
+  const dot = document.getElementById(`kdot-${p}-${i}`);
+  if (dot) dot.className = `key-status-dot ${keyStore[p][i]?.status || ''}`;
+}
+
+function addKeyRow(p) {
+  if (keyStore[p].length >= MAX_KEYS) { showToast(`Max ${MAX_KEYS} key untuk ${p.toUpperCase()}`); return; }
+  keyStore[p].push({ val: '', status: '' });
+  renderKeyRows(p);
+  // focus input baru
+  setTimeout(() => document.getElementById(`kinput-${p}-${keyStore[p].length-1}`)?.focus(), 50);
+}
+
+function removeKeyRow(p, i) {
+  keyStore[p].splice(i, 1);
+  if (!keyStore[p].length) keyStore[p].push({ val: '', status: '' });
+  renderKeyRows(p);
+}
+
+async function testSingleKey(p, i) {
+  const key = keyStore[p][i]?.val?.trim();
+  if (!key) { showToast('Isi key dulu!'); return; }
+  keyStore[p][i].status = 'testing';
+  renderDot(p, i);
+  try {
+    await pingModel(p, key, MODEL_LIST[p][0].id);
+    keyStore[p][i].status = 'ok';
+    localStorage.setItem(`xrezz_keys_${p}`, JSON.stringify(keyStore[p].map(k=>k.val)));
+    showToast(`✓ Key ${i+1} ${p.toUpperCase()} valid!`);
+  } catch(e) {
+    keyStore[p][i].status = e.keyStatus || 'err';
+    const msg = keyStore[p][i].status === 'limit' ? `⚠ Key ${i+1} rate limit` : `✗ Key ${i+1}: ${e.message.slice(0,50)}`;
+    showToast(msg);
+  }
+  renderDot(p, i);
+  updatePillFromStore(p);
+}
+
+function updatePillFromStore(p) {
+  const keys = keyStore[p].filter(k=>k.val);
+  if (keys.some(k=>k.status==='ok')) setPillStatus(p,'ok');
+  else if (keys.some(k=>k.status==='limit')) setPillStatus(p,'limit');
+  else if (keys.every(k=>k.status==='err'&&k.val)) setPillStatus(p,'err');
+  else setPillStatus(p,'');
+}
+
+// testKey = test semua key provider sekaligus
+async function testKey(provider) {
+  const keys = keyStore[provider].filter(k => k.val.trim());
+  if (!keys.length) { showToast(`Isi minimal 1 key ${provider.toUpperCase()} dulu!`); return; }
+  setPillStatus(provider, 'testing');
+  showToast(`Testing ${keys.length} key ${provider.toUpperCase()}...`);
+  for (let i = 0; i < keyStore[provider].length; i++) {
+    if (!keyStore[provider][i].val.trim()) continue;
+    keyStore[provider][i].status = 'testing';
+    renderDot(provider, i);
+    try {
+      await pingModel(provider, keyStore[provider][i].val.trim(), MODEL_LIST[provider][0].id);
+      keyStore[provider][i].status = 'ok';
+    } catch(e) {
+      keyStore[provider][i].status = e.keyStatus || 'err';
+    }
+    renderDot(provider, i);
+  }
+  updatePillFromStore(provider);
+  const anyOk = keyStore[provider].some(k=>k.status==='ok');
+  const anyLimit = keyStore[provider].some(k=>k.status==='limit');
+  showToast(anyOk ? `✓ ${provider.toUpperCase()} ada key valid` : anyLimit ? `⚠ ${provider.toUpperCase()} key limit` : `✗ Semua key ${provider.toUpperCase()} gagal`);
+}
+
+function loadKeys() {
+  ['gemini','groq','openrouter'].forEach(p => {
+    // coba load multi-key baru
+    const saved = localStorage.getItem(`xrezz_keys_${p}`);
+    if (saved) {
+      try {
+        const arr = JSON.parse(saved);
+        keyStore[p] = arr.map(v => ({ val: v, status: v ? 'ok' : '' }));
+      } catch { keyStore[p] = [{ val: '', status: '' }]; }    } else {
+      // fallback key lama
+      const old = localStorage.getItem(`xrezz_key_${p}`);
+      keyStore[p] = [{ val: old || '', status: old ? 'ok' : '' }];
+    }
+    if (!keyStore[p].length) keyStore[p] = [{ val: '', status: '' }];
+    renderKeyRows(p);
+
+    const m = localStorage.getItem(`xrezz_model_${p}`);
+    if (m) {
+      const sel = document.getElementById(`model-${p}`);
+      if (![...sel.options].find(o => o.value === m)) {
+        const opt = document.createElement('option');
+        opt.value = m; opt.textContent = m; sel.appendChild(opt);
+      }
+      sel.value = m;
+    }
+    // update pill
+    const anyOk = keyStore[p].some(k=>k.status==='ok'&&k.val);
+    if (anyOk) setPillStatus(p, 'ok');
+  });
+}
+
+function saveKeys() {
+  let saved = 0;
+  ['gemini','groq','openrouter'].forEach(p => {
+    // sync dari input ke keyStore
+    keyStore[p].forEach((k, i) => {
+      const inp = document.getElementById(`kinput-${p}-${i}`);
+      if (inp) k.val = inp.value.trim();
+    });
+    const vals = keyStore[p].map(k=>k.val).filter(Boolean);
+    if (vals.length) {
+      localStorage.setItem(`xrezz_keys_${p}`, JSON.stringify(keyStore[p].map(k=>k.val)));
+      saved++;
+    }
+    const m = document.getElementById(`model-${p}`)?.value;
+    if (m) localStorage.setItem(`xrezz_model_${p}`, m);
+  });
+  showToast(saved > 0 ? `✓ ${saved} provider tersimpan` : 'Isi minimal 1 API key dulu');
+  if (saved > 0) { document.getElementById('keys-panel').classList.remove('show'); document.getElementById('btn-key').classList.remove('active'); }
+}
+
+// getKey: prioritas ok → limit → semua (jangan pakai err kecuali terpaksa)
+function getKey(p) {
+  const ok    = keyStore[p].filter(k=>k.val.trim()&&k.status==='ok').map(k=>k.val.trim());
+  const limit = keyStore[p].filter(k=>k.val.trim()&&k.status==='limit').map(k=>k.val.trim());
+  const any   = keyStore[p].filter(k=>k.val.trim()).map(k=>k.val.trim());
+  const pool  = ok.length ? ok : limit.length ? limit : any;
+  if (pool.length) return pool[Math.floor(Math.random()*pool.length)];
+  return localStorage.getItem(`xrezz_key_${p}`) || '';
+}
+
+// getAllKeys: urutkan ok → limit → err, untuk fallback chain
+function getAllKeys(p) {
+  const sorted = [...keyStore[p]]
+    .filter(k=>k.val.trim())
+    .sort((a,b)=>{
+      const order = {ok:0,limit:1,'':2,err:3};
+      return (order[a.status]??2)-(order[b.status]??2);
+    })
+    .map(k=>k.val.trim());
+  if (!sorted.length) {
+    const old = localStorage.getItem(`xrezz_key_${p}`);
+    if (old) return [old];
+  }
+  return sorted;
+}
+
+// updateKeyStatus: set status key berdasarkan error yang terjadi saat chat
+function updateKeyStatus(p, key, error) {
+  const idx = keyStore[p].findIndex(k=>k.val.trim()===key.trim());
+  if (idx < 0) return;
+  const cls = error?.keyStatus || classifyError(error?.status, error?.message);
+  if (cls === 'limit') {
+    keyStore[p][idx].status = 'limit';
+    renderDot(p, idx);
+    updatePillFromStore(p);
+  } else if (cls === 'err') {
+    keyStore[p][idx].status = 'err';
+    renderDot(p, idx);
+    updatePillFromStore(p);
+  }
+}
+
+function getModel(p) {
+  const sel = document.getElementById(`model-${p}`);
+  return sel?.value || (p === 'gemini' ? 'gemini-2.0-flash' : p === 'groq' ? 'llama-3.1-8b-instant' : 'meta-llama/llama-3.1-8b-instruct:free');
+}
+
+function toggleKeys() {
+  document.getElementById('keys-panel').classList.toggle('show');
+  document.getElementById('btn-key').classList.toggle('active');
+}
+
+function setPillStatus(p, s) {
+  document.getElementById(`pill-${p}`).className = `pill ${s}`;
+}
+
+// ==========================================
+// TEST KEY (ping satu model)
+// ==========================================
+async function testKey(provider) {
+  const key = document.getElementById(`key-${provider}`).value.trim();
+  if (!key) { showToast('Isi API key dulu!'); return; }
+  setPillStatus(provider, 'testing');
+  showToast(`Testing ${provider.toUpperCase()} key...`);
+  try {
+    await pingModel(provider, key, MODEL_LIST[provider][0].id);
+    setPillStatus(provider, 'ok');
+    localStorage.setItem(`xrezz_key_${provider}`, key);
+    showToast(`✓ ${provider.toUpperCase()} key valid!`);
+  } catch(e) {
+    setPillStatus(provider, 'err');
+    showToast(`✗ ${provider.toUpperCase()}: ${e.message.slice(0,60)}`);
+  }
+}
+
+// ==========================================
+// PING MODEL — kirim "Balas: OK", ukur latensi
+// ==========================================
+// Klasifikasi error: 'limit' (rate/quota) atau 'err' (invalid/lainnya)
+function classifyError(statusCode, msg) {
+  const m = (msg||'').toLowerCase();
+  if (statusCode === 429 || m.includes('rate') || m.includes('quota') || m.includes('limit') || m.includes('resource_exhausted') || m.includes('too many')) return 'limit';
+  return 'err';
+}
+
+async function pingModel(provider, key, modelId) {
+  const sys = 'Kamu asisten.';
+  const msg = 'Balas hanya kata: OK';
+  const t0 = Date.now();
+
+  if (provider === 'gemini') {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${key}`;
+    const resp = await fetch(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: sys }] },
+        contents: [{ role: 'user', parts: [{ text: msg }] }],
+        generationConfig: { maxOutputTokens: 16 }
+      })
+    });
+    if (!resp.ok) {
+      const e = await resp.text(); let m = e.slice(0,120);
+      try { m = JSON.parse(e)?.error?.message||m; } catch{}
+      const cls = classifyError(resp.status, m);
+      const err = new Error(m); err.keyStatus = cls; throw err;
+    }
+    const data = await resp.json();
+    if (!data.candidates?.[0]?.content?.parts?.[0]?.text) throw new Error('empty response');
+
+  } else if (provider === 'groq') {
+    const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+      body: JSON.stringify({ model: modelId, messages: [{ role:'system',content:sys },{ role:'user',content:msg }], max_tokens: 8 })
+    });
+    if (!resp.ok) {
+      const e = await resp.text(); let m = e.slice(0,120);
+      try { m = JSON.parse(e)?.error?.message||m; } catch{}
+      const cls = classifyError(resp.status, m);
+      const err = new Error(m); err.keyStatus = cls; throw err;
+    }
+
+  } else if (provider === 'openrouter') {
+    const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json','Authorization':`Bearer ${key}`,'HTTP-Referer':'https://xrezzky-assistant.vercel.app','X-Title':'XREZZKY OFFICIAL STORE' },
+      body: JSON.stringify({ model: modelId, messages: [{ role:'system',content:sys },{ role:'user',content:msg }], max_tokens: 8 })
+    });
+    if (!resp.ok) {
+      const e = await resp.text(); let m = e.slice(0,120);
+      try { m = JSON.parse(e)?.error?.message||m; } catch{}
+      const cls = classifyError(resp.status, m);
+      const err = new Error(m); err.keyStatus = cls; throw err;
+    }
+    const data = await resp.json();
+    if (!data.choices?.[0]?.message?.content) throw new Error('empty response');
+  }
+
+  return Date.now() - t0;
+}
+
+// ==========================================
+// SCAN MODAL
+// ==========================================
+let scanTarget = null;   // 'gemini' | 'groq' | 'openrouter' | 'all'
+let scanRunning = false;
+let scanResults = {};    // { provider: { modelId: 'ok'|'err'|'wait', ms } }
+
+function openScanModal(provider) {
+  scanTarget = provider;
+  scanRunning = false;
+  scanResults = {};
+
+  const subtitle = provider === 'all'
+    ? 'Scan semua model dari semua provider'
+    : `Scan semua model ${provider.toUpperCase()}`;
+  document.getElementById('scan-modal-subtitle').textContent = subtitle;
+  document.getElementById('scan-progress-wrap').classList.remove('show');
+  document.getElementById('scan-progress-fill').style.width = '0%';
+  document.getElementById('btn-start-scan').disabled = false;
+  document.getElementById('btn-start-scan').textContent = '▶ MULAI SCAN';
+  document.getElementById('scan-summary').textContent = 'Klik SCAN untuk mulai test semua model';
+
+  // cek key tersedia
+  const providers = provider === 'all' ? ['gemini','groq','openrouter'] : [provider];
+  const missingKey = providers.filter(p => !getKey(p));
+  if (missingKey.length) {
+    showToast(`Isi key ${missingKey.join(', ')} dulu!`);
+    return;
+  }
+
+  buildScanBody(providers, 'wait');
+  document.getElementById('scan-modal').classList.add('show');
+}
+
+function closeScanModal() {
+  scanRunning = false;
+  document.getElementById('scan-modal').classList.remove('show');
+}
+
+function buildScanBody(providers) {
+  const body = document.getElementById('scan-body');
+  body.innerHTML = '';
+  providers.forEach(p => {
+    const models = MODEL_LIST[p];
+    const keys = getAllKeys(p);
+    const group = document.createElement('div');
+    group.className = 'scan-provider-group';
+    // Header provider + jumlah key
+    group.innerHTML = `<div class="scan-provider-title">
+      <span class="dot ${PROVIDER_DOT[p]}" style="width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0"></span>
+      ${p.toUpperCase()} — ${models.length} model · ${keys.length} key
+    </div>`;
+    const grid = document.createElement('div');
+    grid.className = 'scan-model-grid';
+    models.forEach(m => {
+      const safeId = m.id.replace(/[^a-z0-9]/gi,'-');
+      const item = document.createElement('div');
+      item.className = 'scan-model-item';
+      item.id = `scan-item-${p}-${safeId}`;
+      item.dataset.provider = p; item.dataset.model = m.id;
+
+      // Per-key status cells
+      const keyCells = keys.map((k,i) =>
+        `<span class="scan-key-cell" id="scan-key-${p}-${safeId}-${i}" title="Key ${i+1}: ${k.slice(0,8)}...">
+          <span class="scan-key-dot"></span>K${i+1}
+        </span>`
+      ).join('');
+
+      item.innerHTML = `
+        <div class="scan-model-name" title="${m.id}">${m.label}</div>
+        <div class="scan-key-cells" id="scan-keycells-${p}-${safeId}">${keyCells}</div>
+        <div class="scan-model-latency" id="scan-lat-${p}-${safeId}">—</div>
+        <div class="scan-model-badge badge-wait" id="scan-badge-${p}-${safeId}">WAIT</div>
+      `;
+      item.onclick = () => selectScannedModel(p, m.id, m.label, item);
+      grid.appendChild(item);
+    });
+    group.appendChild(grid);
+    body.appendChild(group);
+  });
+}
+
+function selectScannedModel(provider, modelId, label, itemEl) {
+  if (!itemEl.classList.contains('ok')) return;
+  const sel = document.getElementById(`model-${provider}`);
+  if (![...sel.options].find(o=>o.value===modelId)) {
+    const opt = document.createElement('option'); opt.value=modelId; opt.textContent=label; sel.appendChild(opt);
+  }
+  sel.value = modelId;
+  localStorage.setItem(`xrezz_model_${provider}`, modelId);
+  document.querySelectorAll(`.scan-model-item[data-provider="${provider}"]`).forEach(el => {
+    const badge = el.querySelector('.scan-model-badge');
+    if (badge && el.classList.contains('ok')) { badge.className='scan-model-badge badge-ok'; badge.textContent='OK'; }
+  });
+  const safeId = modelId.replace(/[^a-z0-9]/gi,'-');
+  const selBadge = document.getElementById(`scan-badge-${provider}-${safeId}`);
+  if (selBadge) { selBadge.className='scan-model-badge badge-selected'; selBadge.textContent='✓ DIPILIH'; }
+  showToast(`✓ ${label} dipilih untuk ${provider.toUpperCase()}`);
+}
+
+async function startScan() {
+  if (scanRunning) return;
+  scanRunning = true;
+  document.getElementById('btn-start-scan').disabled = true;
+  document.getElementById('btn-start-scan').textContent = '⟳ SCANNING...';
+  document.getElementById('scan-progress-wrap').classList.add('show');
+
+  const providers = scanTarget === 'all' ? ['gemini','groq','openrouter'] : [scanTarget];
+  buildScanBody(providers);
+
+  const allTasks = [];
+  providers.forEach(p => MODEL_LIST[p].forEach(m => {
+    const keys = getAllKeys(p);
+    allTasks.push({ p, m, keys });
+  }));
+
+  let done = 0, okCount = 0, limitCount = 0, errCount = 0;
+
+  const updateProgress = () => {
+    const pct = Math.round((done / allTasks.length) * 100);
+    document.getElementById('scan-progress-fill').style.width = pct + '%';
+    document.getElementById('scan-progress-text').textContent =
+      `${done}/${allTasks.length} ditest — ${okCount} OK · ${limitCount} limit · ${errCount} error`;
+    document.getElementById('scan-summary').innerHTML =
+      `<span>${okCount} OK</span> · <span style="color:var(--gold)">${limitCount} limit</span> · ${errCount} error`;
+  };
+  updateProgress();
+
+  for (const { p, m, keys } of allTasks) {
+    if (!scanRunning) break;
+    const safeId = m.id.replace(/[^a-z0-9]/gi,'-');
+    const itemEl  = document.getElementById(`scan-item-${p}-${safeId}`);
+    const badgeEl = document.getElementById(`scan-badge-${p}-${safeId}`);
+    const latEl   = document.getElementById(`scan-lat-${p}-${safeId}`);
+
+    if (itemEl)  itemEl.className  = 'scan-model-item testing';
+    if (badgeEl) { badgeEl.className = 'scan-model-badge badge-testing'; badgeEl.textContent = '...'; }
+
+    // Test tiap key satu per satu, tampil per-key cell
+    let bestMs = null, modelStatus = 'err';
+    for (let ki = 0; ki < keys.length; ki++) {
+      const keyCell = document.getElementById(`scan-key-${p}-${safeId}-${ki}`);
+      const dot = keyCell?.querySelector('.scan-key-dot');
+      if (dot) { dot.className = 'scan-key-dot testing'; }
+      try {
+        const ms = await pingModel(p, keys[ki], m.id);
+        if (dot) dot.className = 'scan-key-dot ok';
+        if (keyCell) { keyCell.style.color = 'var(--accent-g)'; keyCell.title = `Key ${ki+1}: OK (${ms}ms)`; }
+        bestMs = ms; modelStatus = 'ok';
+      } catch(e) {
+        const cls = e.keyStatus || 'err';
+        if (dot) dot.className = `scan-key-dot ${cls}`;
+        if (keyCell) {
+          keyCell.style.color = cls === 'limit' ? 'var(--gold)' : 'var(--red)';
+          keyCell.title = `Key ${ki+1}: ${cls === 'limit' ? 'LIMIT' : 'ERROR'} — ${e.message.slice(0,60)}`;
+        }
+        if (cls === 'limit' && modelStatus !== 'ok') modelStatus = 'limit';
+      }
+      await new Promise(r => setTimeout(r, 80));
+    }
+
+    // Update model badge
+    if (modelStatus === 'ok') {
+      okCount++;
+      if (itemEl)  { itemEl.className = 'scan-model-item ok'; itemEl.title = 'Klik untuk pilih'; }
+      if (badgeEl) { badgeEl.className = 'scan-model-badge badge-ok'; badgeEl.textContent = 'OK'; }
+      if (latEl && bestMs)   latEl.textContent = bestMs + 'ms';
+      if (!scanResults[p]) scanResults[p] = {};
+      scanResults[p][m.id] = { status: 'ok', ms: bestMs };
+    } else if (modelStatus === 'limit') {
+      limitCount++;
+      if (itemEl)  { itemEl.className = 'scan-model-item limit'; }
+      if (badgeEl) { badgeEl.className = 'scan-model-badge badge-limit'; badgeEl.textContent = 'LIMIT'; }
+      if (!scanResults[p]) scanResults[p] = {};
+      scanResults[p][m.id] = { status: 'limit' };
+    } else {
+      errCount++;
+      if (itemEl)  itemEl.className = 'scan-model-item err';
+      if (badgeEl) { badgeEl.className = 'scan-model-badge badge-err'; badgeEl.textContent = 'ERR'; }
+      if (!scanResults[p]) scanResults[p] = {};
+      scanResults[p][m.id] = { status: 'err' };
+    }
+
+    done++; updateProgress();
+    await new Promise(r => setTimeout(r, 100));
+  }
+
+  scanRunning = false;
+  document.getElementById('btn-start-scan').disabled = false;
+  document.getElementById('btn-start-scan').textContent = '↺ SCAN ULANG';
+  document.getElementById('scan-progress-text').textContent =
+    `Selesai! ${okCount} OK · ${limitCount} limit · ${errCount} error`;
+  document.getElementById('scan-summary').innerHTML =
+    `<span>${okCount} model OK</span> · <span style="color:var(--gold)">${limitCount} limit</span> · ${errCount} error — klik OK untuk pilih`;
+
+  // Auto-pilih model tercepat per provider kalau belum ada
+  providers.forEach(p => {
+    const currentModel = localStorage.getItem(`xrezz_model_${p}`);
+    const okModels = Object.entries(scanResults[p]||{})
+      .filter(([,v])=>v.status==='ok')
+      .sort(([,a],[,b])=>(a.ms||9999)-(b.ms||9999));
+    if (okModels.length && !currentModel) {
+      const [fastestId] = okModels[0];
+      const meta = MODEL_LIST[p].find(m=>m.id===fastestId);
+      if (meta) {
+        const sel = document.getElementById(`model-${p}`);
+        if (![...sel.options].find(o=>o.value===fastestId)) {
+          const opt = document.createElement('option'); opt.value = fastestId; opt.textContent = meta.label; sel.appendChild(opt);
+        }
+        sel.value = fastestId;
+        localStorage.setItem(`xrezz_model_${p}`, fastestId);
+        const safeId = fastestId.replace(/[^a-z0-9]/gi,'-');
+        const selBadge = document.getElementById(`scan-badge-${p}-${safeId}`);
+        if (selBadge) { selBadge.className = 'scan-model-badge badge-selected'; selBadge.textContent = '✓ AUTO'; }
+      }
+    }
+  });
+}
+
+// ==========================================
+// PROVIDER SELECTOR
+// ==========================================
+function setProvider(p) {
+  currentProvider = p;
+  ['auto','stabil','campur','gemini','groq','openrouter'].forEach(id => {
+    const btn = document.getElementById(`pbtn-${id}`);
+    if (!btn) return;
+    btn.className = 'provider-btn';
+    if (id === p) btn.classList.add(`active-${id}`);
+  });
+  const ta = document.getElementById('msg-input');
+  const hints = {
+    auto:        'Tanya apa aja — routing otomatis ke model terbaik...',
+    stabil:      '🛡 STABIL — 1 jawaban, fallback otomatis kalau provider down...',
+    campur:      '🔱 CAMPUR — multi-agent paralel, tiap model tugas masing-masing...',
+    gemini:      '✦ GEMINI langsung...',
+    groq:        '⚡ GROQ langsung...',
+    openrouter:  '🌐 OPENROUTER langsung...',
+  };
+  ta.placeholder = hints[p] || 'Tanya apa aja bro...';
+}
+
+function toggleSearch() {
+  webSearchEnabled = !webSearchEnabled;
+  document.getElementById('search-toggle').classList.toggle('on', webSearchEnabled);
+  showToast(webSearchEnabled ? '🔍 Web Search aktif (Gemini only)' : '🔍 Web Search nonaktif');
+}
+
+// ==========================================
+// FILE / IMAGE
+// ==========================================
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { showToast('Ukuran foto max 5MB ya bro'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingImage = { dataUrl: reader.result, mimeType: file.type, name: file.name };
+    document.getElementById('img-preview-thumb').src = reader.result;
+    document.getElementById('img-preview-info').textContent = file.name + ' · ' + (file.size/1024).toFixed(0) + 'KB';
+    document.getElementById('img-preview-bar').classList.add('show');
+    updateSendBtn();
+    showToast('📷 Foto siap dikirim');
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+function removeImage() {
+  pendingImage = null;
+  document.getElementById('img-preview-bar').classList.remove('show');
+  document.getElementById('img-preview-thumb').src = '';
+  updateSendBtn();
+}
+
+// ==========================================
+// CHAT
+// ==========================================
+function quickSend(el) {
+  document.getElementById('msg-input').value = el.textContent;
+  sendMessage();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!document.getElementById('btn-send').disabled) sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function clearChat() {
+  messages = [];
+  const chat = document.getElementById('chat');
+  chat.innerHTML = '';
+  chat.appendChild(buildEmpty());
+  document.getElementById('btn-clear').style.display = 'none';
+  isStreaming = false;
+  removeImage();
+  setStatus(false);
+}
+
+function buildEmpty() {
+  const d = document.createElement('div');
+  d.className = 'empty-state'; d.id = 'empty';
+  d.innerHTML = `<div class="empty-glyph">⚡</div>
+    <div class="empty-title">XREZZKY AI</div>
+    <div class="empty-desc">Multi-provider · 20 pesan memori · Kirim foto<br>Gemini · Groq · OpenRouter</div>
+    <div class="suggestions">
+      <button class="suggestion" onclick="quickSend(this)">Berita teknologi hari ini</button>
+      <button class="suggestion" onclick="quickSend(this)">Harga Bitcoin sekarang</button>
+      <button class="suggestion" onclick="quickSend(this)">Buat kode Python sorting</button>
+      <button class="suggestion" onclick="quickSend(this)">Rekomendasi anime 2025</button>
+      <button class="suggestion" onclick="quickSend(this)">Apa itu machine learning?</button>
+      <button class="suggestion" onclick="quickSend(this)">Jam berapa sekarang WIB?</button>
+    </div>`;
+  return d;
+}
+
+async function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if ((!text && !pendingImage) || isStreaming) return;
+
+  const hasAnyKey = ['gemini','groq','openrouter'].some(p => getKey(p));
+  if (!hasAnyKey) {
+    showToast('Isi API key dulu bro! Klik 🔑');
+    document.getElementById('keys-panel').classList.add('show');
+    document.getElementById('btn-key').classList.add('active');
+    return;
+  }
+
+  const empty = document.getElementById('empty');
+  if (empty) empty.remove();
+  document.getElementById('btn-clear').style.display = 'flex';
+
+  const imageSnap = pendingImage ? { ...pendingImage } : null;
+  const userMsgObj = { role: 'user', content: text || '(foto)', image: imageSnap?.dataUrl || null };
+  messages.push(userMsgObj);
+  if (messages.length > MAX_MEMORY) messages = messages.slice(-MAX_MEMORY);
+
+  appendUserMessage(text, imageSnap);
+  removeImage();
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('btn-send').disabled = true;
+  isStreaming = true;
+
+  const systemPrompt = buildSystemPrompt();
+  const historyForAI = messages.slice(0, -1);
+
+  // ── MODE CAMPUR ──
+  if (currentProvider === 'campur') {
+    await sendCampur(text, imageSnap, systemPrompt, historyForAI);
+    isStreaming = false;
+    setStatus(false);
+    updateSendBtn();
+    scrollToBottom();
+    return;
+  }
+
+  // ── MODE AUTO / STABIL → 1 jawaban, routing berbasis kapabilitas ──
+  const aiId = 'msg-' + Date.now();
+  appendAiMessage(aiId);
+  scrollToBottom();
+
+  try {
+    let response = '';
+
+    if (currentProvider === 'auto' || currentProvider === 'stabil') {
+      // sendStabil: routing otomatis berdasarkan capability model, fallback multi-key
+      response = await sendStabil(text, imageSnap, systemPrompt, historyForAI, aiId);
+
+    } else {
+      // Provider manual (gemini/groq/openrouter)
+      const p = currentProvider;
+      const needs = detectNeeds(text, !!imageSnap);
+      const useSearch = needs.needSearch && getModelCaps(p).search;
+      const agentPrompt = buildAgentPrompt(
+        needs.needVision && getModelCaps(p).vision ? 'vision' :
+        useSearch ? 'search' : 'reasoning',
+        systemPrompt
+      );
+      setBubbleTagCustom(aiId, p, `${p.toUpperCase()} · ${getModel(p)}`);
+      setStatus(true, `${p.toUpperCase()} sedang menjawab...`);
+
+      const keys = getAllKeys(p);
+      let lastErr;
+      for (const k of keys) {
+        try {
+          if (p === 'gemini') {
+            for await (const chunk of streamGemini(k, getModel(p), historyForAI, text||'Halo', imageSnap?.dataUrl, agentPrompt, useSearch)) {
+              response += chunk; setBubbleContent(aiId, response); scrollToBottom();
+            }
+          } else if (p === 'groq') {
+            response = await callGroq(k, getModel(p), agentPrompt, text||'Halo', historyForAI);
+            setBubbleContent(aiId, response);
+          } else {
+            response = await callOpenRouter(k, getModel(p), agentPrompt, text||'Halo', imageSnap?.dataUrl, historyForAI);
+            setBubbleContent(aiId, response);
+          }
+          break;
+        } catch(e) { lastErr = e; }
+      }
+      if (!response) throw lastErr || new Error(`${p} gagal`);
+    }
+
+    messages.push({ role: 'assistant', content: response });
+    if (messages.length > MAX_MEMORY) messages = messages.slice(-MAX_MEMORY);
+    scrollToBottom();
+
+  } catch(e) {
+    setBubbleError(aiId, e.message);
+  } finally {
+    isStreaming = false;
+    setStatus(false);
+    updateSendBtn();
+    scrollToBottom();
+  }
+}
+
+// ==========================================
+// CAMPUR — MULTI-AGENT BERBASIS TUGAS
+// Setiap agent punya peran:
+//   GEMINI   → Web Search + Info realtime (grounding)
+//   GROQ     → Reasoning / Analisis teks cepat
+//   OPENROUTER → Vision (foto) + Backup reasoning
+// Semua jalan paralel, otomatis skip kalau key tidak ada
+// ==========================================
+
+// Deteksi tugas dari pesan user
+// ==========================================
+// MODEL CAPABILITY MAP
+// Tiap model punya kemampuan: search, vision, reasoning, general
+// Patokan = model, bukan provider
+// ==========================================
+const MODEL_CAPS = {
+  // GEMINI provider
+  'gemini-2.0-flash':               { search: true,  vision: true,  reasoning: true,  speed: 'fast'   },
+  'gemini-2.0-flash-lite':          { search: false, vision: true,  reasoning: true,  speed: 'fast'   },
+  'gemini-1.5-flash':               { search: true,  vision: true,  reasoning: true,  speed: 'fast'   },
+  'gemini-1.5-flash-8b':            { search: false, vision: true,  reasoning: false, speed: 'fast'   },
+  'gemini-1.5-pro':                 { search: true,  vision: true,  reasoning: true,  speed: 'slow'   },
+  'gemini-2.5-flash-preview-05-20': { search: true,  vision: true,  reasoning: true,  speed: 'medium' },
+  'gemini-2.5-pro-preview-05-06':   { search: true,  vision: true,  reasoning: true,  speed: 'slow'   },
+  // GROQ provider
+  'llama-3.1-8b-instant':           { search: false, vision: false, reasoning: true,  speed: 'fast'   },
+  'llama-3.3-70b-versatile':        { search: false, vision: false, reasoning: true,  speed: 'medium' },
+  'llama-3.1-70b-versatile':        { search: false, vision: false, reasoning: true,  speed: 'medium' },
+  'llama3-70b-8192':                { search: false, vision: false, reasoning: true,  speed: 'medium' },
+  'mixtral-8x7b-32768':             { search: false, vision: false, reasoning: true,  speed: 'medium' },
+  'gemma2-9b-it':                   { search: false, vision: false, reasoning: true,  speed: 'fast'   },
+  'deepseek-r1-distill-llama-70b':  { search: false, vision: false, reasoning: true,  speed: 'slow'   },
+  // OPENROUTER provider
+  'meta-llama/llama-3.1-8b-instruct:free':  { search: false, vision: false, reasoning: true,  speed: 'fast'   },
+  'meta-llama/llama-3.3-70b-instruct:free': { search: false, vision: false, reasoning: true,  speed: 'medium' },
+  'google/gemini-2.0-flash-001':            { search: false, vision: true,  reasoning: true,  speed: 'fast'   },
+  'google/gemini-2.5-flash-preview':        { search: false, vision: true,  reasoning: true,  speed: 'medium' },
+  'google/gemini-2.5-pro-preview':          { search: false, vision: true,  reasoning: true,  speed: 'slow'   },
+  'anthropic/claude-3-haiku':               { search: false, vision: true,  reasoning: true,  speed: 'fast'   },
+  'anthropic/claude-3.5-sonnet':            { search: false, vision: true,  reasoning: true,  speed: 'medium' },
+  'deepseek/deepseek-chat:free':            { search: false, vision: false, reasoning: true,  speed: 'medium' },
+  'deepseek/deepseek-r1:free':              { search: false, vision: false, reasoning: true,  speed: 'slow'   },
+  'mistralai/mistral-7b-instruct:free':     { search: false, vision: false, reasoning: true,  speed: 'fast'   },
+  'qwen/qwen-2.5-72b-instruct:free':        { search: false, vision: false, reasoning: true,  speed: 'medium' },
+};
+
+// Ambil kapabilitas model yg sedang dipilih user (atau default)
+function getModelCaps(provider) {
+  const m = getModel(provider);
+  return MODEL_CAPS[m] || { search: false, vision: false, reasoning: true, speed: 'medium' };
+}
+
+// Deteksi task dari pesan user → return { needSearch, needVision, needReasoning }
+function detectNeeds(text, hasImage) {
+  const t = (text || '').toLowerCase();
+  const searchKw = ['berita','harga','cuaca','hari ini','sekarang','terbaru','terkini','live','trending','saham','bitcoin','crypto','jadwal','siapa presiden','siapa ceo','update','breaking','gempa','banjir','cari info','cari tahu','search','news','price','weather','today','latest'];
+  const reasonKw = ['kenapa','mengapa','jelaskan','analisis','bedakan','bandingkan','kode','code','program','script','debug','error','rumus','hitung','matematika','logika','buatkan','ceritakan','rangkum','summarize','translate','terjemahkan'];
+  return {
+    needSearch:    searchKw.some(k => t.includes(k)) || webSearchEnabled,
+    needVision:    hasImage,
+    needReasoning: reasonKw.some(k => t.includes(k)) || (!hasImage && !searchKw.some(k => t.includes(k))),
+  };
+}
+
+// Kandidat slot: { provider, modelId, key, caps, label }
+function buildCandidates() {
+  const candidates = [];
+  for (const p of ['gemini','groq','openrouter']) {
+    const keys = getAllKeys(p);
+    if (!keys.length) continue;
+    const modelId = getModel(p);
+    const caps = MODEL_CAPS[modelId] || { search: false, vision: false, reasoning: true, speed: 'medium' };
+    candidates.push({ provider: p, modelId, keys, caps });
+  }
+  return candidates;
+}
+
+// Pilih kandidat terbaik untuk satu kebutuhan (search/vision/reasoning)
+// priority: speed fast > medium > slow
+function pickBest(candidates, need) {
+  const capable = candidates.filter(c => c.caps[need]);
+  if (!capable.length) return null;
+  const order = { fast: 0, medium: 1, slow: 2 };
+  return capable.sort((a,b) => (order[a.caps.speed]||1) - (order[b.caps.speed]||1))[0];
+}
+
+// ==========================================
+// STABIL MODE — 1 jawaban terbaik
+// Routing otomatis: cari model yg bisa, fallback kalau gagal
+// ==========================================
+async function sendStabil(text, imageSnap, basePrompt, historyForAI, aiId) {
+  const hasImage = !!imageSnap;
+  const needs = detectNeeds(text, hasImage);
+  const candidates = buildCandidates();
+
+  if (!candidates.length) throw new Error('Tidak ada provider/key tersedia');
+
+  // Tentukan urutan candidates berdasarkan kebutuhan
+  let ordered = [];
+
+  if (needs.needVision && hasImage) {
+    // Utamakan model vision
+    const visionFirst = candidates.filter(c => c.caps.vision);
+    const rest = candidates.filter(c => !c.caps.vision);
+    ordered = [...visionFirst, ...rest];
+  } else if (needs.needSearch) {
+    // Utamakan model search
+    const searchFirst = candidates.filter(c => c.caps.search);
+    const rest = candidates.filter(c => !c.caps.search);
+    ordered = [...searchFirst, ...rest];
+  } else {
+    // Reasoning: urut speed fast dulu
+    const order = { fast: 0, medium: 1, slow: 2 };
+    ordered = [...candidates].sort((a,b) => (order[a.caps.speed]||1) - (order[b.caps.speed]||1));
+  }
+
+  // Coba satu per satu (tiap provider coba semua keynya)
+  let lastErr = null;
+  for (const cand of ordered) {
+    for (const key of cand.keys) {
+      try {
+        const useSearch = needs.needSearch && cand.caps.search;
+        const agentPrompt = buildAgentPrompt(
+          needs.needVision && cand.caps.vision ? 'vision' :
+          useSearch ? 'search' : 'reasoning',
+          basePrompt
+        );
+
+        const tagLabel = `${cand.provider.toUpperCase()} · ${cand.modelId}`;
+        setBubbleTagCustom(aiId, cand.provider, tagLabel);
+
+        const statusParts = [];
+        if (useSearch) statusParts.push('🔍 Search');
+        if (needs.needVision && cand.caps.vision) statusParts.push('👁 Vision');
+        statusParts.push(tagLabel);
+        setStatus(true, statusParts.join(' · '));
+
+        let response = '';
+
+        if (cand.provider === 'gemini') {
+          for await (const chunk of streamGemini(key, cand.modelId, historyForAI, text||'Halo', imageSnap?.dataUrl, agentPrompt, useSearch)) {
+            response += chunk;
+            setBubbleContent(aiId, response);
+            scrollToBottom();
+          }
+        } else if (cand.provider === 'groq') {
+          response = await callGroq(key, cand.modelId, agentPrompt, text||'Halo', historyForAI);
+          setBubbleContent(aiId, response);
+        } else {
+          response = await callOpenRouter(key, cand.modelId, agentPrompt, text||'Halo', imageSnap?.dataUrl, historyForAI);
+          setBubbleContent(aiId, response);
+        }
+
+        if (response) return response;
+      } catch(e) {
+        console.warn(`[${cand.provider}/${cand.modelId}] gagal:`, e.message);
+        lastErr = e;
+        // key ini gagal, coba key berikutnya / provider berikutnya
+      }
+    }
+  }
+  throw lastErr || new Error('Semua provider gagal');
+}
+
+// ==========================================
+// CAMPUR MODE — 1 JAWABAN STABIL
+// Multi-agent coordinator: tiap model dapat tugas sesuai capability
+// Semua jalan paralel → hasil digabung jadi 1 jawaban final
+// Patokan: capability model, bukan provider
+// ==========================================
+async function sendCampur(text, imageSnap, basePrompt, historyForAI) {
+  const chat = document.getElementById('chat');
+  const hasImage = !!imageSnap;
+  const needs = detectNeeds(text, hasImage);
+  const candidates = buildCandidates();
+
+  if (!candidates.length) { showToast('Tidak ada key tersedia!'); return; }
+
+  // Kalau cuma 1 candidate → langsung stabil
+  if (candidates.length === 1) {
+    const aiId = 'msg-' + Date.now();
+    appendAiMessage(aiId);
+    scrollToBottom();
+    try {
+      const r = await sendStabil(text, imageSnap, basePrompt, historyForAI, aiId);
+      messages.push({ role: 'assistant', content: r });
+      if (messages.length > MAX_MEMORY) messages = messages.slice(-MAX_MEMORY);
+    } catch(e) { setBubbleError(aiId, e.message); }
+    return;
+  }
+
+  // Assign tugas unik ke tiap candidate (berbeda model kalau bisa)
+  const taskDefs = [];
+  if (needs.needSearch)    taskDefs.push({ need: 'search',    role: '🔍 Search',    prompt: 'search'    });
+  if (needs.needVision)    taskDefs.push({ need: 'vision',    role: '👁 Vision',    prompt: 'vision'    });
+  // Selalu ada reasoning untuk semua candidate yang tersisa
+  for (const c of candidates) {
+    taskDefs.push({ need: 'reasoning', role: `⚡ ${c.provider.toUpperCase()}`, prompt: 'reasoning', forceCand: c });
+  }
+
+  const assignments = [];
+  const usedProviders = new Set();
+
+  // Assign search & vision ke model yang bisa dulu
+  for (const td of taskDefs.filter(t => t.need !== 'reasoning')) {
+    const capable = candidates.filter(c => c.caps[td.need] && !usedProviders.has(c.provider));
+    const chosen = capable[0];
+    if (!chosen) continue;
+    usedProviders.add(chosen.provider);
+    assignments.push({ ...td, cand: chosen });
+  }
+
+  // Assign reasoning ke candidate yang belum dapat tugas
+  for (const c of candidates) {
+    if (!usedProviders.has(c.provider)) {
+      usedProviders.add(c.provider);
+      assignments.push({ need: 'reasoning', role: `⚡ ${c.provider.toUpperCase()}`, prompt: 'reasoning', cand: c });
+    }
+  }
+
+  // Pastikan minimal 1 tugas
+  if (!assignments.length) {
+    assignments.push({ need: 'reasoning', role: '⚡ General', prompt: 'reasoning', cand: candidates[0] });
+  }
+
+  // Build UI — 1 bubble utama dengan progress section
+  const aiId = 'msg-' + Date.now();
+  const wrapRow = document.createElement('div');
+  wrapRow.className = 'msg-row'; wrapRow.id = aiId + '-row';
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar ai'; avatar.textContent = 'X';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ai-bubble'; bubble.id = aiId;
+
+  // Header status
+  const headerEl = document.createElement('div');
+  headerEl.style.cssText = 'margin-bottom:8px;';
+  headerEl.innerHTML = `
+    <div style="font-family:var(--mono);font-size:8px;color:var(--muted);letter-spacing:0.5px;margin-bottom:6px">
+      🔱 CAMPUR · ${assignments.length} agent · <span id="${aiId}-status" style="color:var(--gold)">bekerja...</span>
+    </div>
+    <div id="${aiId}-agents" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">
+      ${assignments.map((a,i) => `
+        <span id="${aiId}-agent-${i}" style="font-family:var(--mono);font-size:8px;padding:2px 7px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid var(--border2);color:var(--muted)">
+          ${a.role} <span id="${aiId}-agent-dot-${i}">⟳</span>
+        </span>`).join('')}
+    </div>`;
+  bubble.appendChild(headerEl);
+
+  // Content area — final answer
+  const contentEl = document.createElement('div');
+  contentEl.id = aiId + '-content';
+  contentEl.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
+  bubble.appendChild(contentEl);
+
+  wrapRow.appendChild(avatar); wrapRow.appendChild(bubble);
+  chat.appendChild(wrapRow);
+  scrollToBottom();
+  setStatus(true, `🔱 CAMPUR — ${assignments.length} agent paralel...`);
+
+  // Helper update agent badge
+  const setAgentDot = (i, sym, color) => {
+    const el = document.getElementById(`${aiId}-agent-dot-${i}`);
+    if (el) { el.textContent = sym; el.style.color = color; }
+    const badge = document.getElementById(`${aiId}-agent-${i}`);
+    if (badge) badge.style.borderColor = color;
+  };
+
+  // Jalankan semua assignment paralel
+  const partialResults = {};
+
+  const allPromises = assignments.map(async (a, i) => {
+    setAgentDot(i, '⟳', 'var(--gold)');
+    const useSearch = a.need === 'search' && a.cand.caps.search;
+    const agentPrompt = buildAgentPrompt(a.prompt, basePrompt);
+    let response = '';
+
+    try {
+      for (const key of a.cand.keys) {
+        try {
+          if (a.cand.provider === 'gemini') {
+            for await (const chunk of streamGemini(key, a.cand.modelId, historyForAI, text||'Halo', imageSnap?.dataUrl, agentPrompt, useSearch)) {
+              response += chunk;
+            }
+          } else if (a.cand.provider === 'groq') {
+            response = await callGroq(key, a.cand.modelId, agentPrompt, text||'Halo', historyForAI);
+          } else {
+            response = await callOpenRouter(key, a.cand.modelId, agentPrompt, text||'Halo', imageSnap?.dataUrl, historyForAI);
+          }
+          break;
+        } catch(e) { if (key === a.cand.keys[a.cand.keys.length-1]) throw e; }
+      }
+      setAgentDot(i, '✓', 'var(--accent-g)');
+      partialResults[i] = { role: a.role, need: a.need, provider: a.cand.provider, response };
+      return response;
+    } catch(e) {
+      setAgentDot(i, '✗', 'var(--red)');
+      partialResults[i] = { role: a.role, need: a.need, provider: a.cand.provider, response: null };
+      return null;
+    }
+  });
+
+  // Tunggu semua selesai
+  await Promise.allSettled(allPromises);
+
+  // Gabungkan jawaban → 1 teks final
+  // Prioritas: search result > vision result > reasoning (ambil yang terbaik/terpanjang)
+  const searchRes  = Object.values(partialResults).find(r => r.need === 'search'    && r.response);
+  const visionRes  = Object.values(partialResults).find(r => r.need === 'vision'    && r.response);
+  const reasonRes  = Object.values(partialResults)
+    .filter(r => r.need === 'reasoning' && r.response)
+    .sort((a,b) => (b.response?.length||0) - (a.response?.length||0))[0];
+
+  let finalAnswer = '';
+  const sections = [];
+
+  if (searchRes)  sections.push({ label: `🔍 Info Terkini (${searchRes.provider.toUpperCase()})`, text: searchRes.response });
+  if (visionRes)  sections.push({ label: `👁 Analisis Foto (${visionRes.provider.toUpperCase()})`, text: visionRes.response });
+  if (reasonRes && (!searchRes || reasonRes.provider !== searchRes.provider)) {
+    sections.push({ label: `⚡ Analisis (${reasonRes.provider.toUpperCase()})`, text: reasonRes.response });
+  }
+
+  if (sections.length === 1) {
+    // 1 section → tampil langsung tanpa label
+    finalAnswer = sections[0].text;
+  } else if (sections.length > 1) {
+    // Multiple section → pisah dengan divider
+    finalAnswer = sections.map(s => `**${s.label}**\n\n${s.text}`).join('\n\n---\n\n');
+  } else {
+    // Fallback: ambil response pertama yang ada
+    const anyRes = Object.values(partialResults).find(r => r.response);
+    finalAnswer = anyRes?.response || '❌ Semua agent gagal menjawab.';
+  }
+
+  // Render ke bubble
+  const okCount = Object.values(partialResults).filter(r => r.response).length;
+  const statusEl = document.getElementById(`${aiId}-status`);
+  if (statusEl) {
+    statusEl.textContent = `${okCount}/${assignments.length} berhasil`;
+    statusEl.style.color = okCount > 0 ? 'var(--accent-g)' : 'var(--red)';
+  }
+  contentEl.innerHTML = parseMarkdown(finalAnswer);
+  scrollToBottom();
+
+  // Simpan ke memori
+  if (finalAnswer) {
+    messages.push({ role: 'assistant', content: finalAnswer });
+    if (messages.length > MAX_MEMORY) messages = messages.slice(-MAX_MEMORY);
+  }
+  setStatus(false);
+}
+
+// System prompt per peran
+function buildAgentPrompt(role, basePrompt) {
+  const add = {
+    search:    'PERAN: Spesialis Web Search & Info Realtime. Cari info terbaru dari Google Search, sebutkan sumber. Jawab dengan data aktual.',
+    vision:    'PERAN: Spesialis Vision. Analisis gambar detail — objek, teks, warna, konteks, estimasi, informasi relevan.',
+    reasoning: 'PERAN: Spesialis Reasoning & Analisis. Jawab logis, terstruktur, mendalam. Kode jika diminta.',
+    general:   'PERAN: AI Generalis. Jawab komprehensif dan akurat.',
+  };
+  const extra = add[role] || add.general;
+  return `${basePrompt}\n\n${extra}`;
+}
+
+// Custom bubble tag dengan label bebas
+function setBubbleTagCustom(id, provider, label) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const existing = el.querySelector('.bubble-tag');
+  if (existing) { existing.textContent = label; return; }
+  const tag = document.createElement('div');
+  tag.className = `bubble-tag tag-${provider}`;
+  tag.textContent = label;
+  el.insertBefore(tag, el.firstChild);
+}
+
+// ── Multi-key fallback wrappers ──
+async function callGroqWithFallback(p, systemPrompt, text, history) {
+  const keys = getAllKeys(p);
+  let lastErr;
+  for (const k of keys) {
+    try { return await callGroq(k, getModel(p), systemPrompt, text, history); }
+    catch(e) { lastErr = e; }
+  }
+  throw lastErr || new Error('Semua Groq key gagal');
+}
+
+async function callOpenRouterWithFallback(p, systemPrompt, text, image, history) {
+  const keys = getAllKeys(p);
+  let lastErr;
+  for (const k of keys) {
+    try { return await callOpenRouter(k, getModel(p), systemPrompt, text, image, history); }
+    catch(e) { lastErr = e; }
+  }
+  throw lastErr || new Error('Semua OpenRouter key gagal');
+}
+
+async function getKeyWithFallback(p) {
+  const k = getKey(p);
+  if (!k) throw new Error(`Tidak ada key ${p} tersedia`);
+  return k;
+}
+
+async function tryFallback(aiId, text, imageSnap, systemPrompt, historyForAI, skipProvider) {
+  // Fallback = coba sendStabil tapi skip provider yang tadi gagal
+  const candidates = buildCandidates().filter(c => c.provider !== skipProvider);
+  if (!candidates.length) return null;
+  try {
+    return await sendStabil(text, imageSnap, systemPrompt, historyForAI, aiId);
+  } catch(e) { return null; }
+}
+
+function pickProvider() {
+  if (currentProvider !== 'auto' && currentProvider !== 'campur' && currentProvider !== 'stabil') return currentProvider;
+  if (getKey('gemini')) return 'gemini';
+  if (getKey('groq')) return 'groq';
+  if (getKey('openrouter')) return 'openrouter';
+  return 'gemini';
+}
+
+function buildSystemPrompt() {
+  const wib = new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'medium', timeZone: 'Asia/Jakarta' });
+  return `Kamu adalah XREZZKY AI, asisten cerdas XREZZKY OFFICIAL STORE.
+Waktu sekarang (WIB): ${wib}
+${webSearchEnabled ? 'Kamu memiliki akses Google Search untuk info terkini. Gunakan untuk berita, harga, cuaca, dll.' : ''}
+Jika ditanya waktu/tanggal, jawab berdasarkan waktu di atas.
+Kamu mengingat 20 pesan terakhir dalam percakapan ini.
+Bahasa: Indonesia informal (bro/kak). Jawab akurat dan to the point.`;
+}
+
+// ==========================================
+// DOM HELPERS
+// ==========================================
+function appendUserMessage(text, imageSnap) {
+  const chat = document.getElementById('chat');
+  const row = document.createElement('div');
+  row.className = 'msg-row user';
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar user-av'; avatar.textContent = '👤';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble user-bubble';
+  let html = '';
+  if (imageSnap) html += `<img class="bubble-img" src="${imageSnap.dataUrl}" alt="foto">`;
+  if (text) html += parseMarkdown(text);
+  bubble.innerHTML = html;
+  row.appendChild(bubble);
+  row.appendChild(avatar);
+  chat.appendChild(row);
+}
+
+function appendAiMessage(id) {
+  const chat = document.getElementById('chat');
+  const row = document.createElement('div');
+  row.className = 'msg-row'; row.id = id + '-row';
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar ai'; avatar.textContent = 'X';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ai-bubble'; bubble.id = id;
+  bubble.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
+  row.appendChild(avatar); row.appendChild(bubble);
+  chat.appendChild(row);
+}
+
+function setBubbleContent(id, content) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const tag = el.querySelector('.bubble-tag');
+  const tagHtml = tag ? tag.outerHTML : '';
+  el.innerHTML = tagHtml + parseMarkdown(content);
+}
+
+function setBubbleTag(id, provider) {
+  const el = document.getElementById(id);
+  if (!el || el.querySelector('.bubble-tag')) return;
+  const tag = document.createElement('div');
+  tag.className = `bubble-tag tag-${provider}`;
+  tag.textContent = `${provider.toUpperCase()} · ${getModel(provider)}`;
+  el.insertBefore(tag, el.firstChild);
+}
+
+function setBubbleError(id, msg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = 'bubble error-bubble';
+  el.innerHTML = `<div class="bubble-tag tag-error">ERROR</div>❌ ${msg}`;
+}
+
+function setStatus(show, text) {
+  document.getElementById('status-bar').classList.toggle('show', show);
+  if (text) document.getElementById('status-text').textContent = text;
+}
+
+function scrollToBottom() {
+  const chat = document.getElementById('chat');
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ==========================================
+// MARKDOWN
+// ==========================================
+function parseMarkdown(text) {
+  if (!text) return '';
+  text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) =>
+    `<pre><code>${escHtml(code.trim())}</code></pre>`);
+  text = text.replace(/`([^`]+)`/g, (_, c) => `<code>${escHtml(c)}</code>`);
+  text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  text = text.replace(/^### (.+)$/gm, '<b style="font-size:15px">$1</b>');
+  text = text.replace(/^## (.+)$/gm, '<b style="font-size:16px">$1</b>');
+  text = text.replace(/^# (.+)$/gm, '<b style="font-size:18px">$1</b>');
+  text = text.replace(/^---$/gm, '<hr>');
+  text = text.replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  text = text.replace(/\n/g, '<br>');
+  return text;
+}
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ==========================================
+// BUILD GEMINI CONTENTS (dengan history)
+// ==========================================
+function buildGeminiContents(history, userText, userImage) {
+  const contents = [];
+  // history (max 19 sebelum pesan terbaru)
+  for (const m of history) {
+    const parts = [];
+    if (m.image) {
+      try {
+        const split = m.image.split(',');
+        const mime = split[0].match(/:(.*?);/)?.[1] || 'image/jpeg';
+        parts.push({ inline_data: { data: split[1], mime_type: mime } });
+      } catch {}
+    }
+    if (m.content && m.content !== '(foto)') parts.push({ text: m.content });
+    else if (!m.image) parts.push({ text: m.content || '' });
+    if (parts.length) contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts });
+  }
+  // pesan user terbaru
+  const latestParts = [];
+  if (userImage) {
+    try {
+      const split = userImage.split(',');
+      const mime = split[0].match(/:(.*?);/)?.[1] || 'image/jpeg';
+      latestParts.push({ inline_data: { data: split[1], mime_type: mime } });
+    } catch {}
+  }
+  latestParts.push({ text: userText || 'Halo' });
+  contents.push({ role: 'user', parts: latestParts });
+  return contents;
+}
+
+// ==========================================
+// GEMINI STREAMING
+// ==========================================
+async function* streamGemini(apiKey, model, history, userText, userImage, systemPrompt, useSearch) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?key=${apiKey}&alt=sse`;
+  const body = {
+    system_instruction: { parts: [{ text: systemPrompt }] },
+    contents: buildGeminiContents(history, userText, userImage),
+    generationConfig: { maxOutputTokens: 2048, temperature: 0.7 }
+  };
+  if (useSearch) body.tools = [{ google_search: {} }];
+  const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!resp.ok) {
+    const err = await resp.text();
+    let msg = err.slice(0, 150);
+    try { msg = JSON.parse(err)?.error?.message || msg; } catch {}
+    throw new Error(`Gemini ${resp.status}: ${msg}`);
+  }
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n'); buffer = lines.pop() ?? '';
+    for (const line of lines) {
+      if (!line.startsWith('data: ')) continue;
+      const raw = line.slice(6).trim();
+      if (!raw || raw === '[DONE]') continue;
+      try {
+        const chunk = JSON.parse(raw);
+        const t = chunk?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (t) yield t;
+      } catch {}
+    }
+  }
+}
+
+
+
+// ==========================================
+// GROQ (dengan history)
+// ==========================================
+async function callGroq(apiKey, model, systemPrompt, userText, history) {
+  const msgs = [{ role: 'system', content: systemPrompt }];
+  if (history) {
+    for (const m of history) {
+      msgs.push({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content || '' });
+    }
+  }
+  msgs.push({ role: 'user', content: userText || 'Halo' });
+  const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+    body: JSON.stringify({ model, messages: msgs, max_tokens: 1024 })
+  });
+  if (!resp.ok) {
+    const err = await resp.text();
+    let msg = err.slice(0, 150); try { msg = JSON.parse(err)?.error?.message || msg; } catch {}
+    throw new Error(`Groq ${resp.status}: ${msg}`);
+  }
+  const data = await resp.json();
+  return data.choices[0].message.content;
+}
+
+// ==========================================
+// OPENROUTER (dengan history)
+// ==========================================
+async function callOpenRouter(apiKey, model, systemPrompt, userText, userImage, history) {
+  const msgs = [{ role: 'system', content: systemPrompt }];
+  if (history) {
+    for (const m of history) {
+      msgs.push({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content || '' });
+    }
+  }
+  // pesan user terbaru
+  const hasImg = !!(userImage?.includes(','));
+  let userContent = userText || 'Halo';
+  if (hasImg) {
+    try {
+      const split = userImage.split(',');
+      const mime = split[0].match(/:(.*?);/)?.[1] || 'image/jpeg';
+      userContent = [
+        { type: 'image_url', image_url: { url: `data:${mime};base64,${split[1]}` } },
+        { type: 'text', text: userText || 'Lihat gambar ini' }
+      ];
+    } catch {}
+  }
+  msgs.push({ role: 'user', content: userContent });
+  const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`,
+      'HTTP-Referer': 'https://xrezzky-assistant.vercel.app',
+      'X-Title': 'XREZZKY OFFICIAL STORE'
+    },
+    body: JSON.stringify({ model, messages: msgs, max_tokens: 1024 })
+  });
+  if (!resp.ok) {
+    const err = await resp.text();
+    let msg = err.slice(0, 150); try { msg = JSON.parse(err)?.error?.message || msg; } catch {}
+    throw new Error(`OpenRouter ${resp.status}: ${msg}`);
+  }
+  const data = await resp.json();
+  return data.choices[0].message.content;
+}
+</script>
+</body>
+</html>
