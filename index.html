@@ -534,6 +534,13 @@
     transition: all 0.2s;
   }
   .btn-del-key:hover { border-color: var(--red); color: var(--red); }
+  .btn-key-action {
+    background: transparent; border: none; color: var(--muted);
+    width: 22px; height: 22px; border-radius: 5px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; padding: 0; flex-shrink: 0;
+  }
+  .btn-key-action:hover { color: var(--gold); background: rgba(245,158,11,0.1); }
   .btn-add-key {
     background: transparent; border: 1px dashed var(--border2); color: var(--muted);
     border-radius: 7px; padding: 4px 12px; font-family: var(--mono); font-size: 9px;
@@ -867,18 +874,57 @@ function renderKeyRows(p) {
     row.innerHTML = `
       <div class="key-idx">${i+1}</div>
       <div class="key-status-dot ${k.status}" id="kdot-${p}-${i}"></div>
-      <input class="key-input" id="kinput-${p}-${i}" type="password"
-        placeholder="${KEY_PLACEHOLDERS[p]}" value="${k.val}" autocomplete="off"
-        oninput="keyStore['${p}'][${i}].val=this.value;keyStore['${p}'][${i}].status='';renderDot('${p}',${i})">
+      <div class="key-input-wrap" style="position:relative;flex:1;display:flex;align-items:center;">
+        <input class="key-input" id="kinput-${p}-${i}" type="password"
+          placeholder="${KEY_PLACEHOLDERS[p]}" value="${k.val}" autocomplete="off"
+          style="padding-right:52px;width:100%"
+          oninput="keyStore['${p}'][${i}].val=this.value;keyStore['${p}'][${i}].status='';renderDot('${p}',${i})">
+        <div style="position:absolute;right:4px;top:50%;transform:translateY(-50%);display:flex;gap:2px;">
+          <button class="btn-key-action" title="Lihat/sembunyikan" onclick="toggleKeyVis('${p}',${i})" id="kvis-${p}-${i}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button class="btn-key-action" title="Copy key" onclick="copyKey('${p}',${i})" id="kcopy-${p}-${i}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+      </div>
       <button class="btn-test-single" onclick="testSingleKey('${p}',${i})">TEST</button>
       ${keyStore[p].length > 1 ? `<button class="btn-del-key" onclick="removeKeyRow('${p}',${i})">✕</button>` : ''}
     `;
     container.appendChild(row);
   });
-  // update pill
   const anyOk = keyStore[p].some(k => k.status === 'ok');
   const anyErr = keyStore[p].every(k => k.status === 'err' && k.val);
   setPillStatus(p, anyOk ? 'ok' : anyErr ? 'err' : '');
+}
+
+function toggleKeyVis(p, i) {
+  const inp = document.getElementById(`kinput-${p}-${i}`);
+  const btn = document.getElementById(`kvis-${p}-${i}`);
+  if (!inp) return;
+  const isHidden = inp.type === 'password';
+  inp.type = isHidden ? 'text' : 'password';
+  // ganti icon mata
+  btn.innerHTML = isHidden
+    ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+    : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  btn.style.color = isHidden ? 'var(--gold)' : 'var(--muted)';
+}
+
+async function copyKey(p, i) {
+  const val = keyStore[p][i]?.val?.trim();
+  if (!val) { showToast('Key kosong!'); return; }
+  try {
+    await navigator.clipboard.writeText(val);
+    const btn = document.getElementById(`kcopy-${p}-${i}`);
+    if (btn) {
+      const prev = btn.innerHTML;
+      btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-g)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
+      btn.style.color = 'var(--accent-g)';
+      setTimeout(() => { btn.innerHTML = prev; btn.style.color = ''; }, 1500);
+    }
+    showToast(`✓ Key ${i+1} disalin`);
+  } catch { showToast('Gagal copy, coba manual'); }
 }
 
 function renderDot(p, i) {
